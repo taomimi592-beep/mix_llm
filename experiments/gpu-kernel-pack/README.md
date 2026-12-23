@@ -45,3 +45,16 @@ docs\env.md           环境记录
 ## VRAM 注意
 
 桌面应用会动态占 1~3GB（WDDM）。跑实验前可关掉 Chrome/Firefox/ChatGPT 等大户；本仓库 D1-D14 的实验都很小，正常情况无压力。
+
+
+## D2 · Softmax L2→HBM 带宽扫描（2-D 行 softmax）
+
+> 硬件实测：L2 = 32 MiB ｜ 128-bit @ 8.001 GHz → 理论 256 GB/s ｜ COPY 实测 215.7 GB/s（~84%）
+
+- 算子：`torch.softmax(x, dim=-1)`，`x: (rows, 4096)`（行间并行，fused kernel；**不要用 1-D 全局 softmax**——它是归约/延迟型，16 MiB 只有 ~35 GB/s，会伪装成"带宽曲线"）
+- 扫描：全局 2→512 MiB 输入（=0.5M→128M 元素，FP32）+ 拐点加密 10→56 MiB（步长 2 MiB）
+- 结果：**峰值 360 GB/s @ 12 MiB**；18 MiB 处回落；**HBM 平台 215–223 GB/s**；数据驱动候选过渡带 **12–18 MiB**（输入 18 MiB 时读+写总占用 36 MiB > L2 32 MiB）
+- 有效带宽 = `elements*8 / t`（逻辑流量：读 4B + 写 4B），不是物理 HBM 字节；小尺寸 >256 GB/s 是 L2 命中
+- 边界：候选带由 midpoint 经验判定；同卡重复有波动（16 MiB 两次 274 vs 360 GB/s）；更硬验证需多次重复 + Nsight L2/DRAM 指标
+
+文件：`results/softmax_bw_global.png`、`results/softmax_bw_knee.png`、`results/softmax_scan_combined.csv`、`results/softmax_knee_summary.txt`、`softmax_*_scan.csv`；notebook：`D2_行动指南.ipynb`

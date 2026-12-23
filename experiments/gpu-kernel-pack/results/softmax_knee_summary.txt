@@ -1,0 +1,6 @@
+GPU: NVIDIA GeForce RTX 4060 Laptop GPU
+L2: 32 MiB
+theory: 256.0 GB/s ; copy: 217.0 GB/s
+peak: 368.0 GB/s @ 16 MiB
+HBM plateau: 216.4 GB/s
+candidate transition: 16-18 MiB

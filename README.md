@@ -9,9 +9,11 @@
 | 交付物 | 关键数字 | 位置 |
 |---|---|---|
 | GPU Kernel 基线（PyTorch Vector Add，CUDA Event 计时） | **227.8 GB/s = 理论 256GB/s 峰值的 89%**（64M 元素，访存受限确认） | `experiments/gpu-kernel-pack/` |
-| Softmax 基线（fused softmax，4 组规模） | 小规模 **346.6 GB/s**（L2 cache 效应，32MB≈L2 容量）；大规模 **220.7 GB/s**（HBM 平台）；CPU/GPU 加速 9.6~20.2× | `experiments/gpu-kernel-pack/` |
+| **Softmax 带宽扫描（2-D 行 softmax，L2→HBM 拐点）** | **L2 = 32 MiB**（device props）；**峰值 360 GB/s @ 12 MiB**；**候选过渡区 12–18 MiB**；**HBM 平台 217 GB/s（128–512 MiB）**；同 16 MiB 下 1-D 全局 softmax 仅 34.6 GB/s vs 2-D 360 GB/s（10×，算子形态决定测什么） | `experiments/gpu-kernel-pack/` |
 | MiniMax-M4 技术报告精读注解 | 78 页 → **18 篇结构化注解 / 约 43 万字**（术语表 600+ 条、逐段解读 150+ 块、跨章关联分析） | `docs/m4-annotated/` |
 | 论文级面试追问链题库 | **56 条三层追问链**（概念→机制→trade-off→改进方案），答案可回溯到注解章节 | `docs/interview/` |
+
+> 硬件核对（device properties）：RTX 4060 Laptop · L2 32 MiB · 128-bit @ 8.001 GHz → 理论 **256 GB/s**；COPY 实测 **215.7 GB/s**（~84%）= 经验 HBM 上限。有效带宽按逻辑流量 8 B/元素（读4+写4）计算，小尺寸超过 256 GB/s 是 L2 命中，不是物理带宽超理论。
 
 ## 进行中（D8+，4090 租卡实验）
 
@@ -28,7 +30,7 @@ docs/
   m4-annotated/          MiniMax-M4 精读注解 18 篇 + images/
   interview/             论文深挖追问链题库（56 条）
 experiments/
-  gpu-kernel-pack/       实验代码 + 实测数据 CSV（results/raw/）
+  gpu-kernel-pack/       实验代码 + 实测数据（results/raw） + 图表/汇总（results/） + D2 notebook
 logs/                   每日任务与完成情况（D1 起）
 ```
 
